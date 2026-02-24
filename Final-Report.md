@@ -25,23 +25,25 @@ Dynamically updated project documentation. This page consolidates the academic r
 
 ## 1. Introduction
 
-### 1.1. The Promise of High-Resolution EHR Data
+### 1.1. The Interoperability Problem in Clinical Data Science
 
-The digital transformation of healthcare has rendered modern Electronic Health Records (EHR) into vast repositories of high-resolution clinical data. This data offers an unprecedented opportunity to move from reactive to proactive medicine, leveraging machine learning (ML) and artificial intelligence (AI) to forecast patient trajectories, identify risks, and personalize interventions [1]. Within this landscape, time-series data — such as sequential vital signs, lab results, and medication logs — are of particular interest. Models capable of processing this temporal information, such as Recurrent Neural Networks (RNNs) and their variants like Long Short-Term Memory (LSTM) and Gated Recurrent Unit (GRU) networks, hold the promise of capturing complex physiological dynamics to predict clinical outcomes [2].
+The digital transformation of healthcare has rendered modern Electronic Health Records (EHR) into vast repositories of high-resolution clinical data [1]. Yet this data remains fragmented across proprietary formats, making reproducible research difficult and cross-institution studies nearly impossible. Ad-hoc extraction scripts are fragile, non-portable, and tightly coupled to source schemas — creating a bottleneck where data engineering consumes the majority of research effort before any analysis can begin.
 
-### 1.2. The MIMIC-IV ED Dataset
+### 1.2. FHIR as a Standardization Layer
 
-The Emergency Department (ED) represents a uniquely data-rich and high-stakes clinical environment. The MIMIC-IV database includes a comprehensive module containing data from over 400,000 ED patient encounters [3, 4]. This subset, containing time-stamped vital signs, triage information, and clinical notes, presents a valuable resource for studying the earliest phases of critical care.
+FHIR (Fast Healthcare Interoperability Resources) has emerged as the dominant standard for healthcare data exchange. By adopting FHIR as the schema contract for a data pipeline, source-specific complexity is isolated in an adapter layer while downstream transformations and analyses remain source-agnostic. This project demonstrates this approach using two FHIR-formatted datasets: MIMIC-IV (real-world ED data from 400,000+ encounters [3, 4]) and Synthea (synthetic data with physiologically grounded distributions).
 
-### 1.3. Initial Hypothesis and Study Objective
+### 1.3. Study Objectives
 
-The initial hypothesis was that the temporal density of the MIMIC-IV ED vital signs data would be sufficient for granular time-series forecasting models. The primary objective is a comprehensive EDA to formally test this hypothesis, characterizing data completeness, systematic missingness, temporal granularity, and sequence length.
+**Primary objective**: Build and evaluate a standardized, source-agnostic FHIR pipeline using a medallion architecture, measuring its efficiency, consistency, and reproducibility against ad-hoc alternatives. See [[Implementation-Guide]] for the architecture and [[Project-Proposal]] for the full proposal.
 
-A key secondary objective: investigate whether strategic vital sign selection — specifically excluding body temperature — can improve data quality for temporal modeling. See [[Temporal-Landscape-Article]] for the full analysis.
+**Secondary objective**: Conduct a test study showcasing the pipeline's multi-source capability — training an anomaly detection model on synthetic data and applying it to real-world data to identify contextually implausible vital signs. This approach leverages the fact that synthetic data provides a clean physiological prior, free from the systematic errors and population bias inherent in clinical datasets.
+
+An initial EDA of MIMIC-IV ED vital signs was conducted as a dry run to validate the pipeline architecture. See [[Temporal-Landscape-Article]] for the full analysis.
 
 ### 1.4. A Modern Methodological Approach
 
-A secondary contribution is the demonstration of a modern analytical workflow using a declarative, database-first approach. See [[Implementation-Guide]] for the full pipeline architecture.
+A key contribution is the curation of a lean yet powerful tech stack: FHIR for interoperable schemas, DuckDB as a local columnar data lake, and SQLMesh for declarative pipeline orchestration. See [[Implementation-Guide]] for the full pipeline architecture.
 
 ---
 

@@ -27,6 +27,7 @@ Complete technical reference — architecture design, justification, operational
 
 Living project documentation updated as the project evolves.
 
+- [[Project-Proposal]] — SIADS 699 capstone proposal: standardized FHIR pipeline with synthetic-to-real anomaly detection
 - [[Final-Report]] — Academic report structure, introduction, study objectives, and architecture section references
 - [[Changelog]] — Version history by development phase (derived from git log)
 

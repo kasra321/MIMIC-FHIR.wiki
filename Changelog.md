@@ -13,6 +13,19 @@ See [[Implementation-Guide]] for architecture details, [[Final-Report]] for proj
 
 ---
 
+## proposal — 2026-02-24
+
+Project reframing and SIADS 699 proposal submission.
+
+- Reframed project: primary objective is standardized FHIR pipeline evaluation; secondary is synthetic-to-real anomaly detection
+- Created [[Project-Proposal]] wiki page with consolidated proposal reference
+- Updated [[Final-Report]] introduction to align with new framing (interoperability problem, FHIR standardization, dual objectives)
+- Added Synthea as secondary dataset; MIMIC-IV Demo on FHIR for reproducible demos
+- Defined team roles: Kasra (pipeline/infra), Martin (analytics/model)
+- Added `/update_wiki` command to `.claude/commands/`
+
+---
+
 ## c4model — 2026-02-17
 
 Architecture documentation phase. (`c7c75e6`, `fb953a2`)
