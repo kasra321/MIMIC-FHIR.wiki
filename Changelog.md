@@ -1,0 +1,88 @@
+---
+title: Changelog
+description: Version history of the MIMIC-FHIR pipeline derived from git log.
+tags: [report]
+created: "2026-01-22"
+---
+
+# Changelog
+
+All notable changes to the MIMIC-FHIR project, organized by development phase. Derived from `git log --all --oneline`.
+
+See [[Implementation-Guide]] for architecture details, [[Final-Report]] for project documentation.
+
+---
+
+## c4model — 2026-02-17
+
+Architecture documentation phase. (`c7c75e6`, `fb953a2`)
+
+- Added C4 model architecture diagrams
+- Consolidated documentation into wiki submodule
+- Added `.mcp.json` for MCP server integration
+- Set up `wiki/` as git submodule (MIMIC-FHIR.wiki.git)
+- Created `local/` scratch space, updated `.gitignore`
+
+---
+
+## docker — 2026-02-12
+
+Containerized the pipeline into separate ingest and transform workflows. (`ce85454`, `7fa3a4b`)
+
+- Added `Dockerfile` (Python 3.11-slim) and `docker-compose.yml`
+- Split pipeline into `ingest` and `transform_vitals_eda` Docker services
+- Added `run_pipeline.sh` orchestrator with sub-commands
+- Restructured: moved `src/bronze/` → `adapters/mimic/load_bronze.py`, `src/silver/` → `pipeline/build_silver/`
+- Added `pipeline/validate_bronze.py` (row counts, schema, null rates < 5%)
+- Added SQLMesh gold models: `vitals_wide.sql`, `vitals_eda.sql`
+- Added SQLMesh config with DuckDB gateway and external model for `silver.obs_vitals`
+- Moved ViewDefinition specs to `specs/`
+- Removed `src/` package in favor of adapter/pipeline layout
+- Wrote implementation guide, architecture justification, architecture design documents
+- Created `CHANGELOG.md`
+
+---
+
+## eda_pipeline — 2026-02-12
+
+Refined the EDA pipeline and queries. (`c965893`)
+
+- Updated EDA queries and vitals module
+- Synced EDA notebooks (5-vital and 3-vital variants)
+
+---
+
+## lstm_basic — 2026-02-09 to 2026-02-10
+
+Extended EDA with temporal features and 3-vital analysis. (`abdcde3`, `a1ca8b9`)
+
+- Completed EDA for 3-vital subset (HR, RR, SpO2)
+- Added sequence length distribution analysis
+- Added time-delta analysis between observations
+- Extended `src/eda/queries.py` and `src/eda/vitals.py`
+
+---
+
+## fq — 2026-01-28 to 2026-02-09
+
+Silver layer, EDA, and research article. (`15e198b` → `8fb1a7c`)
+
+- Added silver layer EDA notebook
+- Added gold layer loader
+- Built LSTM timestamp analysis notebooks (single → 5-vital → 6-vital)
+- Created research article with 17 figures — see [[Temporal-Landscape-Article]]
+- Added `src/eda/` module with DuckDB query helpers
+- Wrote full 8-section research report
+
+---
+
+## main — 2026-01-22 to 2026-01-27
+
+Initial pipeline and project setup. (`c8175b5` → `7d68ec7`)
+
+- **Initial commit**: Consolidated from prior multi-agent Pipeline structure
+- **Bronze**: NDJSON and Bundle JSON ingestion into DuckDB
+- **Silver**: FHIR ViewDefinition compilation via flatquack, Parquet materialization
+- ViewDefinition specs for vital signs (LOINC-filtered)
+- Project setup: `pyproject.toml`, uv lock file
+- README, LSTM architecture design document — see [[LSTM-Tensor-Design]]
