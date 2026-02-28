@@ -13,6 +13,23 @@ See [[Implementation-Guide]] for architecture details, [[Final-Report]] for proj
 
 ---
 
+## c4-alignment — 2026-02-27
+
+Aligned codebase with C4 architecture review findings. Closes [#1](https://github.com/kasra321/MIMIC-FHIR/issues/1).
+
+- Replaced adapter pattern (`adapters/mimic/`) with unified smart loader (`ingestion/load_bronze.py`)
+  - Auto-detects NDJSON vs Bundle JSON by file extension
+  - `--source` CLI argument → `dataset_source` column for provenance tracking
+- Co-located validation with ingestion: `pipeline/validate_bronze.py` → `ingestion/validate_bronze.py`
+- Renamed Docker services: `ingest` → `fhir-ingestion`, `transform_vitals_eda` → `vitals-pipeline`
+- Documented C4 model as advisory dashboard in CLAUDE.md (codebase is source of truth)
+- Documented silver tables as shared master reference tables
+- Added ViewDefinition migration note to `flatten_obs_vitals.sql`
+- Fixed wiki: `silver.observation_vitals` → `silver.obs_vitals`, `marts.eda_vitals` → `marts.vitals_eda`, broken `[[Architecture-Design]]` wikilink
+- Updated C4 `workspace.dsl` to reflect smart loader and new directory structure
+
+---
+
 ## proposal — 2026-02-24
 
 Project reframing and SIADS 699 proposal submission.

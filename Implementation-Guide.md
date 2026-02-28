@@ -25,7 +25,7 @@ The pipeline implements a medallion architecture (Bronze-Silver-Gold) within a s
 
 ```mermaid
 graph TD
-    A[Source: NDJSON Files] --> B{Adapter: load_bronze.py};
+    A[Source: NDJSON / Bundle JSON] --> B{Loader: load_bronze.py};
     B --> C[DB Schema: bronze.*];
     C --> V{Validation Gate};
     V -->|pass| D{Silver Transformation};
@@ -40,10 +40,10 @@ graph TD
 
 The most consequential design decision. Two independent workflows:
 
-1. **Ingestion pipeline** (`ingest`) — Processes 19.5M FHIR resources. Designed to run **once** (or when source data updates). Includes validation.
-2. **Transformation pipeline** (`transform_vitals_eda`) — Reads bronze, applies silver views, runs SQLMesh gold models. Lightweight, designed for **rapid iteration** — seconds, not minutes.
+1. **Ingestion pipeline** (`fhir-ingestion`) — Processes FHIR resources from any source (NDJSON, Bundle JSON). Designed to run **once** per dataset (or when source data updates). Includes validation.
+2. **Transformation pipeline** (`vitals-pipeline`) — Reads bronze, applies silver views, runs SQLMesh gold models. Lightweight, designed for **rapid iteration** — seconds, not minutes.
 
-The naming convention `{workflow}_{output}` (e.g., `transform_vitals_eda`, future: `transform_labs_qc`) provides a scalable pattern for registering additional pipelines.
+Docker services use domain names (e.g., `fhir-ingestion`, `vitals-pipeline`, future: `labs-pipeline`).
 
 ---
 
@@ -56,11 +56,11 @@ The naming convention `{workflow}_{output}` (e.g., `transform_vitals_eda`, futur
 **Solution:** By establishing `bronze.fhir_resources` as the contract table, we create a **source-agnostic boundary**. Downstream transformations query this table without knowledge of whether the source was MIMIC-IV, Synthea, or an Epic FHIR endpoint.
 
 ```
-MIMIC NDJSON → adapters/mimic/load_bronze.py → bronze.fhir_resources
-Synthea NDJSON → adapters/synthea/load_bronze.py → bronze.fhir_resources
-Epic FHIR API → adapters/epic/load_bronze.py → bronze.fhir_resources
-                                                        ↓
-                                    [Identical Silver/Gold pipeline]
+MIMIC NDJSON    → ingestion/load_bronze.py --source mimic-iv       → bronze.fhir_resources
+Synthea Bundles → ingestion/load_bronze.py --source synthea-sample → bronze.fhir_resources
+Any FHIR source → ingestion/load_bronze.py --source <name>         → bronze.fhir_resources
+                                                                            ↓
+                                                        [Identical Silver/Gold pipeline]
 ```
 
 **Trade-off acknowledged:** Not all datasets arrive in FHIR format. The initial cost of FHIR conformance is offset by reusability (same Silver/Gold SQL across datasets), semantic clarity (LOINC, SNOMED, RxNorm), and tooling ecosystem (HAPI FHIR, FlatQuack, SQL-on-FHIR).
@@ -104,8 +104,8 @@ Different teams can work in parallel without coordination overhead.
 ### 3.1. Project Structure
 
 ```
-adapters/mimic/load_bronze.py      Source-specific NDJSON → DuckDB ingestion
-pipeline/validate_bronze.py        Bronze validation gate (source-agnostic)
+ingestion/load_bronze.py           Unified FHIR loader (NDJSON + Bundle JSON, --source tagging)
+ingestion/validate_bronze.py       Bronze validation gate (source-agnostic)
 pipeline/build_silver/sql/         Hand-written silver SQL (source of truth)
 pipeline/build_silver/apply_views.py  Executes silver SQL
 specs/*.vd.json                    FHIR ViewDefinition specs (reference)
@@ -118,18 +118,20 @@ notebooks/                         EDA notebooks
 
 ### 3.2. Bronze Ingestion
 
-**File:** `adapters/mimic/load_bronze.py`
+**File:** `ingestion/load_bronze.py`
 
 Key decisions:
-- `CREATE OR REPLACE TABLE` — MIMIC is static, full reload is simpler than upsert
+- **Unified smart loader** — detects format by extension (`.ndjson` → line-per-resource, `.json` → Bundle/individual)
+- `--source` CLI argument → `dataset_source` column for provenance (outside FHIR JSON, preserving raw fidelity)
+- `CREATE OR REPLACE TABLE` — static datasets, full reload is simpler than upsert
 - Filename sanitization via regex allowlist — prevents SQL injection
 - Single table with JSON column — avoids schema proliferation, keeps bronze generic
 
 ### 3.3. Bronze Validation Gate
 
-**File:** `pipeline/validate_bronze.py`
+**File:** `ingestion/validate_bronze.py`
 
-Lean, source-agnostic checks: row count > 0, required columns exist (`resource_type`, `resource_id`, `resource`, `source_file`), null rate < 5% on critical fields. `sys.exit(1)` halts the pipeline on failure.
+Lean, source-agnostic checks: row count > 0, required columns exist (`resource_type`, `resource_id`, `resource`, `source_file`, `dataset_source`), null rate < 5% on critical fields. `sys.exit(1)` halts the pipeline on failure.
 
 ### 3.4. Silver Transformation (Spec-and-Tune Workflow)
 
@@ -149,7 +151,7 @@ The specs document intent declaratively; the hand-written SQL implements it robu
 External models declare Silver tables so SQLMesh knows their schema without managing them:
 
 ```yaml
-- name: silver.observation_vitals
+- name: silver.obs_vitals
   columns:
     resource_id: varchar
     patient_id: varchar
@@ -160,15 +162,15 @@ External models declare Silver tables so SQLMesh knows their schema without mana
     unit: varchar
 ```
 
-**Data lineage:** `silver.observation_vitals → intermediate.vitals_wide → marts.eda_vitals → notebooks`
+**Data lineage:** `silver.obs_vitals → intermediate.vitals_wide → marts.vitals_eda → notebooks`
 
 **Why `kind FULL`?** MIMIC is a static research dataset — no incremental updates needed.
 
 ### 3.6. Docker
 
 Two services in `docker-compose.yml`:
-- `ingest` — mounts raw data (read-only) + warehouse
-- `transform_vitals_eda` — mounts only warehouse (no access to raw NDJSON, enforcing the architectural boundary at filesystem level)
+- `fhir-ingestion` — mounts raw data (read-only) + warehouse
+- `vitals-pipeline` — mounts only warehouse (no access to raw files, enforcing the architectural boundary at filesystem level)
 
 ### 3.7. Memory Management
 
@@ -188,7 +190,7 @@ Introduced after OOM failure during lateral unnest on 19.5M bronze rows.
 | Silver tables | `silver.{resource}_{domain}` | `silver.obs_vitals` |
 | Intermediate | `{domain}_{shape}.sql` | `vitals_wide.sql` |
 | Marts | `{domain}_{purpose}.sql` | `vitals_eda.sql` |
-| Docker services | `{workflow}_{output}` | `transform_vitals_eda` |
+| Docker services | `{domain}-{role}` | `vitals-pipeline` |
 
 ---
 
@@ -198,8 +200,8 @@ Introduced after OOM failure during lateral unnest on 19.5M bronze rows.
 
 1. Clone the repository (with `--recurse-submodules` for wiki)
 2. Place FHIR NDJSON files into `./data/raw/`
-3. `docker compose build && docker compose run ingest`
-4. `docker compose run transform_vitals_eda`
+3. `docker compose build && docker compose run fhir-ingestion`
+4. `docker compose run vitals-pipeline`
 5. Connect to `./data/warehouse/mimic_fhir.duckdb` with any DuckDB client
 
 ### 4.2. Developing Silver Views
@@ -217,9 +219,9 @@ Introduced after OOM failure during lateral unnest on 19.5M bronze rows.
 
 ### 4.4. Adding a New Data Source
 
-1. Create `adapters/<source>/load_bronze.py` — must write to `bronze.fhir_resources` with same schema
-2. Update `run_pipeline.sh` to call the new adapter
-3. Everything downstream works unchanged
+1. Place FHIR files (NDJSON or Bundle JSON) in `./data/raw/`
+2. Run `python ingestion/load_bronze.py --source <source-name>`
+3. Everything downstream works unchanged — the smart loader auto-detects format
 
 ---
 
@@ -247,7 +249,9 @@ Migration: Replace DuckDB in `config.yaml` with Snowflake/BigQuery, adapt SQL di
 
 *Preserved from initial brainstorming (2026-01-27 — 2026-02-01) that shaped the final architecture.*
 
-### 6.1. The Adapter Pattern Vision
+### 6.1. The Adapter Pattern Vision (Superseded)
+
+*Replaced by a single smart loader (`ingestion/load_bronze.py`) that auto-detects NDJSON vs Bundle JSON. The `--source` CLI argument provides dataset provenance without needing separate adapter scripts per source.*
 
 ```
 ╔══════════════════════╗         ╔═══════════════════════════════╗

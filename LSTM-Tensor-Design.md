@@ -7,7 +7,7 @@ created: "2026-01-27"
 
 # LSTM Tensor Design
 
-Tensor specifications for causal inference modeling (IPW / Doubly Robust) on vital sign sequences. This informs the [[Architecture-Design]] gold layer and feeds from the pipeline described in [[Implementation-Guide]].
+Tensor specifications for causal inference modeling (IPW / Doubly Robust) on vital sign sequences. This informs the [[Implementation-Guide]] gold layer design and feeds from the pipeline described there.
 
 ---
 
