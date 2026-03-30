@@ -13,6 +13,20 @@ See [[Implementation-Guide]] for architecture details, [[Final-Report]] for proj
 
 ---
 
+## healthcare-utilization — 2026-03-30
+
+Pivoted project focus from encounter-level vitals EDA to patient-lifetime healthcare utilization comparison. Addresses [#3](https://github.com/kasra321/MIMIC-FHIR/issues/3).
+
+- **Branch cleanup**: Created `archive/vitals-eda` to preserve prior vitals/LSTM work. Created `lean/utilization-pivot` with vitals modules removed (11 files, ~24k lines)
+- **Analytics merge**: Merged `origin/analytics` branch — added Synthea ingestion pipeline, silver tables for location/organization/procedure/medication_dispense, and 12 synthea-specific silver tables. Resolved naming conflict (plural wins: `patients`, `encounters`, `conditions`)
+- **Data profiling notebook**: Created `notebooks/data_profiling_harmonization.ipynb` — bronze inventory, field completeness by source, encounter class distribution, condition code systems, medication resource comparison
+- **4-tier harmonization strategy**: Direct (demographics/LOS) → Value Set Mapping (encounter classes) → Ontological Crosswalk (ICD↔SNOMED via UMLS) → Excluded (medications)
+- **MIMIC age fix**: Discovered MIMIC birthDate is shifted ~100yr into the future for de-identification; age must be computed relative to encounter dates, not `CURRENT_DATE`
+- **Cleanup**: Removed tracked SQLMesh cache/logs, added `models/.cache/` and `models/logs/` to `.gitignore`
+- Created [[Data-Profiling-Harmonization]] wiki page
+
+---
+
 ## c4-alignment — 2026-02-27
 
 Aligned codebase with C4 architecture review findings. Closes [#1](https://github.com/kasra321/MIMIC-FHIR/issues/1).

@@ -7,10 +7,10 @@ created: "2026-02-24"
 
 # MIMIC-FHIR Analytics Platform
 
-A medallion-architecture data pipeline that transforms MIMIC-IV FHIR NDJSON data into analysis-ready tables using DuckDB.
+A medallion-architecture data pipeline that transforms MIMIC-IV and Synthea FHIR data into analysis-ready tables using DuckDB, focused on **healthcare utilization** comparison across real and synthetic datasets.
 
 ```
-Raw NDJSON (15 GB) → Bronze (DuckDB) → Silver (flat vitals) → Gold (SQLMesh) → Notebooks / BI
+Raw NDJSON → Bronze (DuckDB) → Silver (patients, encounters, conditions) → Gold (SQLMesh) → Notebooks / BI
 ```
 
 ---
@@ -33,12 +33,16 @@ Living project documentation updated as the project evolves.
 
 ---
 
-## Articles
+## Data Profiling & Harmonization
 
-Research and design explorations surrounding the data and modeling strategy.
+- [[Data-Profiling-Harmonization]] — Cross-dataset feature comparison (MIMIC-IV vs Synthea), 4-tier harmonization strategy, feature matrix, key findings on age de-identification and terminology mismatches
 
-- [[Temporal-Landscape-Article]] — Comprehensive EDA of MIMIC-IV ED vital signs: completeness, systematic missingness, 5-vs-6 vital analysis, modeling recommendations (17 figures)
-- [[LSTM-Tensor-Design]] — Tensor shapes and ELT schema for IPW/Doubly Robust causal modeling on vital sign sequences
+## Archive: Vitals EDA
+
+Prior work on encounter-level vital sign analysis, preserved on `archive/vitals-eda` branch.
+
+- [[Temporal-Landscape-Article]] — EDA of MIMIC-IV ED vital signs: completeness, systematic missingness, 5-vs-6 vital analysis
+- [[LSTM-Tensor-Design]] — Tensor shapes and ELT schema for IPW/Doubly Robust causal modeling
 
 ---
 
@@ -52,10 +56,9 @@ docker compose run transform_vitals_eda       # Silver + Gold pipeline
 ## Repository
 
 ```
-adapters/mimic/        Source-specific NDJSON ingestion
-pipeline/              Validation + silver SQL transformations
-models/                SQLMesh gold layer (intermediate + marts)
-specs/                 FHIR ViewDefinition specs
-notebooks/             EDA and analysis notebooks
+pipeline/              Bronze loader, validation, silver SQL transformations
+models/                SQLMesh gold layer (utilization models)
+adapters/synthea/      Synthea data ingestion
+notebooks/             Profiling, harmonization, and analysis notebooks
 wiki/                  This documentation (git submodule)
 ```
