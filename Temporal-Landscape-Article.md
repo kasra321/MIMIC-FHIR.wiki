@@ -9,7 +9,9 @@ created: "2026-02-02"
 
 *A Declarative Workflow for Assessing Vital Sign Data Quality and Modeling Potential*
 
-**History:** Article sections drafted 2026-02-02, combined into full article 2026-02-12, discussion revised 2026-02-17.
+**History:** Article sections drafted 2026-02-02, combined into full article 2026-02-12, discussion revised 2026-02-17. Extracted as standalone repo 2026-04-03.
+
+> **Standalone repository:** [kasra321/mimic-iv-temporal-landscape](https://github.com/kasra321/mimic-iv-temporal-landscape) — includes full article, 17 figures, notebooks, and reproducible analysis code.
 
 See [[Implementation-Guide]] for the pipeline that produced these results, [[LSTM-Tensor-Design]] for downstream modeling specifications.
 

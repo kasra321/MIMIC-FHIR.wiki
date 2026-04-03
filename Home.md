@@ -37,12 +37,11 @@ Living project documentation updated as the project evolves.
 
 - [[Data-Profiling-Harmonization]] — Cross-dataset feature comparison (MIMIC-IV vs Synthea), 4-tier harmonization strategy, feature matrix, key findings on age de-identification and terminology mismatches
 
-## Archive: Vitals EDA
+## Derived Studies
 
-Prior work on encounter-level vital sign analysis, preserved on `archive/vitals-eda` branch.
-
-- [[Temporal-Landscape-Article]] — EDA of MIMIC-IV ED vital signs: completeness, systematic missingness, 5-vs-6 vital analysis
-- [[LSTM-Tensor-Design]] — Tensor shapes and ELT schema for IPW/Doubly Robust causal modeling
+- **[mimic-iv-temporal-landscape](https://github.com/kasra321/mimic-iv-temporal-landscape)** — Standalone study: EDA of MIMIC-IV ED vital signs (10.99M measurements, 425K encounters). Systematic temperature missingness, 5-vs-6 vital comparison, temporal modeling assessment. Full article, 17 figures, reproducible notebooks.
+  - [[Temporal-Landscape-Article]] — Wiki copy of the research article
+  - [[LSTM-Tensor-Design]] — Tensor shapes and ELT schema for downstream modeling
 
 ---
 
