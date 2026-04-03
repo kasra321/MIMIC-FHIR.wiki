@@ -1,6 +1,6 @@
 ---
 title: Project Proposal
-description: SIADS 699 capstone proposal — standardized FHIR pipeline with synthetic-to-real anomaly detection.
+description: SIADS 699 capstone proposal — standardized FHIR pipeline with healthcare utilization analysis comparing real and synthetic patient histories.
 tags: [report]
 created: "2026-02-24"
 ---
@@ -13,13 +13,17 @@ Reference summary of the SIADS 699 capstone proposal submitted 2026-02-24. For t
 
 ---
 
+## Inspiration
+
+Healthcare systems generate vast amounts of clinical data through electronic health records, yet transforming this data into actionable insight remains a persistent challenge — largely because real patient data is scarce, siloed, and privacy-constrained, while synthetic alternatives like Synthea lack rigorous validation against real-world patterns. This project bridges that gap by building a unified analytical pipeline over MIMIC-IV (real ICU/ED data) and Synthea (synthetic patient histories), harmonized through the FHIR standard into a common medallion architecture. Our goal is to construct complete healthcare utilization histories for every patient — their prior visits, diagnoses, and care trajectory leading up to any given encounter — and use this to answer two intertwined questions: can we identify meaningful utilization patterns (like frequent ED use or escalating comorbidity burden) that inform risk stratification and resource allocation, and does Synthea faithfully reproduce these patterns well enough to serve as a credible stand-in for real data in research and education? By comparing longitudinal utilization profiles across real and synthetic populations, we aim to both validate synthetic data generation and demonstrate a reproducible, open-source approach to health services research using modern data engineering practices.
+
 ## Problem Statement
 
 Clinical data in emergency departments is messy, heterogeneous, and locked inside proprietary EHR formats. This makes reproducible research difficult and cross-institution studies nearly impossible. Ad-hoc extraction scripts are fragile, non-portable, and tightly coupled to source schemas.
 
 **Primary question**: Can a standardized FHIR-based pipeline demonstrably improve the efficiency, consistency, and reproducibility of clinical data science workflows compared to ad-hoc approaches?
 
-**Secondary question**: Can a model trained on synthetic (Synthea) vital signs detect contextually implausible values in real-world (MIMIC-IV) data — outperforming heuristic range filters?
+**Secondary question**: Do synthetic patient histories (Synthea) faithfully reproduce the longitudinal healthcare utilization patterns observed in real-world data (MIMIC-IV) — and can we identify meaningful utilization profiles (e.g., frequent ED use, escalating comorbidity burden) that inform risk stratification?
 
 ---
 
@@ -43,11 +47,11 @@ A reproducible, containerized medallion-architecture pipeline (Bronze → Silver
 
 **Evaluation**: Execution time, query accuracy against hand-verified samples, feature comparison matrix vs. ad-hoc approaches, and demonstration of source portability (identical outputs from MIMIC and Synthea).
 
-### Secondary: Synthetic-to-Real Anomaly Detection
+### Secondary: Healthcare Utilization Analysis
 
-Train on Synthea vital signs (physiologically grounded, error-free) → apply to MIMIC-IV → flag contextually implausible values conditioned on patient profile. Unlike arbitrary range filters or statistical models trained on biased clinical data, synthetic priors provide a clean baseline unaffected by systematic errors (wrong units, duplicates, input errors) and population bias inherent in ED data.
+Construct complete patient-lifetime utilization histories — prior visits by type, comorbidity burden, care trajectory — for every encounter in both MIMIC-IV and Synthea. Compare longitudinal utilization profiles across real and synthetic populations to (a) identify clinically meaningful patterns (frequent ED use, escalating acuity) and (b) validate whether Synthea produces realistic utilization trajectories suitable for research and education.
 
-**Fallback**: If the model underperforms, deliver a comparative analysis of detection approaches (heuristic vs. statistical vs. synthetic-trained) with discussion of why synthetic priors do or do not help.
+**Evaluation**: Distributional comparison of utilization features (visit frequency, comorbidity burden, encounter type mix) across datasets, cohort segmentation analysis, and assessment of Synthea's fidelity to real-world utilization patterns.
 
 ---
 
@@ -60,9 +64,9 @@ Train on Synthea vital signs (physiologically grounded, error-free) → apply to
 
 ## Key Ethical Considerations
 
-- **Bias mitigation via synthetic-first training**: Synthea distributions are parameterized by physiology, not measurement artifacts — avoiding encoding sensor bias (e.g., pulse oximeter inaccuracy on darker skin tones) into learned priors.
+- **Bias awareness**: Synthea populations are parameterized, not sampled — utilization comparisons must account for differences in population composition rather than assuming distributional gaps indicate model failure.
 - **Privacy by architecture**: Raw data stays in local DuckDB, never committed to version control. Public materials use demo subset, aggregates, or synthetic examples only.
-- **Scoped as data quality tool**: Anomaly detection is framed as research demonstration, not clinical decision support.
+- **Scoped as research**: Utilization analysis is framed as a methodological demonstration, not clinical decision support.
 
 ---
 
