@@ -1,0 +1,56 @@
+graph LR
+  linkStyle default fill:#ffffff
+
+  subgraph diagram ["Container View: Declarative FHIR Analytic Pipeline"]
+    style diagram fill:#ffffff,stroke:#ffffff
+
+    subgraph 1 ["MIMIC-FHIR"]
+      style 1 fill:#ffffff,stroke:#444444,color:#444444
+
+      2[("<div style='font-weight: bold'>Raw FHIR Sources</div><div style='font-size: 70%; margin-top: 0px'>[Filesystem: NDJSON + Bundles]</div><div style='font-size: 80%; margin-top:10px'>MIMIC-IV ED NDJSON &<br/>Synthea FHIR Bundles,<br/>mounted read-only</div>")]
+      style 2 fill:#ffffff,stroke:#444444,color:#444444
+
+      10["<div style='font-weight: bold'>Orchestration</div><div style='font-size: 70%; margin-top: 0px'>[Container: Docker Compose, Bash]</div><div style='font-size: 80%; margin-top:10px'>run_pipeline.sh dispatches<br/>ingest / ingest_synthea /<br/>transform / recommendation_pipe</div>"]
+      style 10 fill:#ffffff,stroke:#444444,color:#444444
+
+      20["<div style='font-weight: bold'>Bronze Loader</div><div style='font-size: 70%; margin-top: 0px'>[Container: Python, DuckDB, adapter-based]</div><div style='font-size: 80%; margin-top:10px'>Source-specific adapters<br/>normalize raw FHIR into a<br/>unified bronze schema with<br/>meta.source lineage</div>"]
+      style 20 fill:#ffffff,stroke:#444444,color:#444444
+
+      30["<div style='font-weight: bold'>Silver Transform</div><div style='font-size: 70%; margin-top: 0px'>[Container: SQL on DuckDB, Python runner]</div><div style='font-size: 80%; margin-top:10px'>Flattens FHIR JSON into<br/>typed, strict-contract tables:<br/>patients, encounters,<br/>conditions, procedures,<br/>medications, vitals</div>"]
+      style 30 fill:#ffffff,stroke:#444444,color:#444444
+
+      40["<div style='font-weight: bold'>Gold Analytics</div><div style='font-size: 70%; margin-top: 0px'>[Container: SQLMesh, DuckDB]</div><div style='font-size: 80%; margin-top:10px'>Declarative intermediate +<br/>marts models: ED cohort,<br/>utilization history,<br/>condition burden,<br/>utilization_eda</div>"]
+      style 40 fill:#ffffff,stroke:#444444,color:#444444
+
+      50["<div style='font-weight: bold'>Recommender Build</div><div style='font-size: 70%; margin-top: 0px'>[Container: SQLMesh + LangChain]</div><div style='font-size: 80%; margin-top:10px'>Builds per-patient narrative<br/>documents and embeds them<br/>into a ChromaDB vector store<br/>for similarity search</div>"]
+      style 50 fill:#ffffff,stroke:#444444,color:#444444
+
+      60["<div style='font-weight: bold'>Analytic Studies</div><div style='font-size: 70%; margin-top: 0px'>[Container: Jupyter, pandas, sklearn]</div><div style='font-size: 80%; margin-top:10px'>EDA, utilization demo,<br/>patient recommender demo,<br/>PubMed redundancy study,<br/>pipeline smoke tests</div>"]
+      style 60 fill:#ffffff,stroke:#444444,color:#444444
+
+      3[("<div style='font-weight: bold'>DuckDB Warehouse</div><div style='font-size: 70%; margin-top: 0px'>[Datastore: DuckDB file]</div><div style='font-size: 80%; margin-top:10px'>bronze / silver / intermediate<br/>/ marts / recommend schemas<br/>in mimic_fhir.duckdb</div>")]
+      style 3 fill:#ffffff,stroke:#444444,color:#444444
+
+      4[("<div style='font-weight: bold'>Vector Store</div><div style='font-size: 70%; margin-top: 0px'>[Datastore: ChromaDB]</div><div style='font-size: 80%; margin-top:10px'>Per-patient embedded<br/>documents for semantic<br/>nearest-neighbor retrieval</div>")]
+      style 4 fill:#ffffff,stroke:#444444,color:#444444
+
+    end
+
+    10-. "<div>Dispatches jobs</div>" .->20
+    10-. "<div>Dispatches jobs</div>" .->30
+    10-. "<div>Dispatches jobs</div>" .->40
+    10-. "<div>Dispatches jobs</div>" .->50
+
+    2-. "<div>Reads NDJSON / Bundle files</div>" .->20
+    20-. "<div>Writes bronze.*</div>" .->3
+    3-. "<div>Reads bronze FHIR JSON</div>" .->30
+    30-. "<div>Writes silver.*</div>" .->3
+    3-. "<div>Reads via external_models contract</div>" .->40
+    40-. "<div>Writes intermediate.* + marts.*</div>" .->3
+    3-. "<div>Reads silver tables</div>" .->50
+    50-. "<div>Writes recommend.*</div>" .->3
+    50-. "<div>Writes embeddings</div>" .->4
+    3-. "<div>Queries marts + recommend</div>" .->60
+    4-. "<div>Similarity queries</div>" .->60
+
+  end

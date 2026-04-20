@@ -7,29 +7,18 @@ created: "2026-02-24"
 
 # MIMIC-FHIR Analytics Platform
 
-A medallion-architecture data pipeline that transforms MIMIC-IV and Synthea FHIR data into analysis-ready tables using DuckDB, focused on **healthcare utilization** comparison across real and synthetic datasets.
+A source-agnostic medallion architecture that transforms clinical FHIR data into analysis-ready tables using DuckDB and SQLMesh. Supports MIMIC-IV and Synthea out of the box, focused on **healthcare utilization** comparison across real and synthetic datasets.
 
 ```
-Raw NDJSON → Bronze (DuckDB) → Silver (patients, encounters, conditions) → Gold (SQLMesh) → Notebooks / BI
+FHIR sources → Bronze (DuckDB) → Silver (relational) → Gold (SQLMesh) → API → Notebooks / BI
 ```
 
 ---
 
-## Implementation Guide
+## Architecture
 
-Complete technical reference — architecture design, justification, operational procedures, and decision log.
-
-- [[Implementation-Guide]] — Medallion architecture, FHIR contracts, DuckDB local-first design, SQLMesh orchestration, Docker setup, naming conventions, and development workflows
-
----
-
-## Report
-
-Living project documentation updated as the project evolves.
-
-- [[Project-Proposal]] — SIADS 699 capstone proposal: standardized FHIR pipeline with synthetic-to-real anomaly detection
-- [[Final-Report]] — Academic report structure, introduction, study objectives, and architecture section references
-- [[Changelog]] — Version history by development phase (derived from git log)
+- [[Implementation-Guide]] — Complete technical reference: medallion design, FHIR contracts, DuckDB local-first approach, SQLMesh orchestration, Docker setup, and development workflows
+- [[Architecture-Diagrams|mermaid/diagrams]] — C4-style container and component diagrams for the full pipeline
 
 ---
 
@@ -37,27 +26,35 @@ Living project documentation updated as the project evolves.
 
 - [[Data-Profiling-Harmonization]] — Cross-dataset feature comparison (MIMIC-IV vs Synthea), 4-tier harmonization strategy, feature matrix, key findings on age de-identification and terminology mismatches
 
-## Derived Studies
+---
 
-- **[mimic-iv-temporal-landscape](https://github.com/kasra321/mimic-iv-temporal-landscape)** — Standalone study: EDA of MIMIC-IV ED vital signs (10.99M measurements, 425K encounters). Systematic temperature missingness, 5-vs-6 vital comparison, temporal modeling assessment. Full article, 17 figures, reproducible notebooks.
-  - [[Temporal-Landscape-Article]] — Wiki copy of the research article
-  - [[LSTM-Tensor-Design]] — Tensor shapes and ELT schema for downstream modeling
+## Appendix
+
+- [[PubMed-Redundancy-Analysis]] — Embedding-based clustering of 1,615 MIMIC-IV publications showing 96.9% redundancy in data transformations, supporting the case for a shared gold layer
 
 ---
 
 ## Quick Start
 
 ```bash
-docker compose run ingest                     # Bronze ingestion + validation
-docker compose run transform_vitals_eda       # Silver + Gold pipeline
+# Pipeline
+docker compose run ingest                     # Bronze: load all FHIR sources + validate
+docker compose run ingest_synthea             # Generate and load Synthea patients
+docker compose run transform_vitals_eda       # Silver flattening + Gold SQLMesh models
+docker compose run recommendation_pipe        # Build recommend tables
+
+# API
+uvicorn api.main:app                          # http://localhost:8000/docs
 ```
 
 ## Repository
 
 ```
 pipeline/              Bronze loader, validation, silver SQL transformations
-models/                SQLMesh gold layer (utilization models)
+models/                SQLMesh gold layer (utilization + recommend models)
+api/                   FastAPI read-only API over the gold layer
+src/                   Analytics and similarity modules
 adapters/synthea/      Synthea data ingestion
-notebooks/             Profiling, harmonization, and analysis notebooks
+notebooks/             Dashboard, profiling, and PubMed analysis
 wiki/                  This documentation (git submodule)
 ```

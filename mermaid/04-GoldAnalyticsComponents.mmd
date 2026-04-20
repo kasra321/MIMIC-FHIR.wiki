@@ -1,0 +1,58 @@
+graph TB
+  linkStyle default fill:#ffffff
+
+  subgraph diagram ["Component View: Gold Analytics"]
+    style diagram fill:#ffffff,stroke:#ffffff
+
+    subgraph 1 ["MIMIC-FHIR"]
+      style 1 fill:#ffffff,stroke:#444444,color:#444444
+
+      subgraph 40 ["Gold Analytics"]
+        style 40 fill:#ffffff,stroke:#444444,color:#444444
+
+        41["<div style='font-weight: bold'>config.yaml</div><div style='font-size: 70%; margin-top: 0px'>[Component: SQLMesh config]</div><div style='font-size: 80%; margin-top:10px'>DuckDB gateway via<br/>$DUCKDB_PATH env var,<br/>dialect duckdb</div>"]
+        style 41 fill:#ffffff,stroke:#444444,color:#444444
+
+        42["<div style='font-weight: bold'>external_models.yaml</div><div style='font-size: 70%; margin-top: 0px'>[Component: YAML, schema contract]</div><div style='font-size: 80%; margin-top:10px'>Declares silver.* column<br/>types as the SQLMesh<br/>boundary</div>"]
+        style 42 fill:#ffffff,stroke:#444444,color:#444444
+
+        43["<div style='font-weight: bold'>intermediate/encounter_index.sql</div><div style='font-size: 70%; margin-top: 0px'>[Component: SQLMesh FULL model]</div><div style='font-size: 80%; margin-top:10px'>Filters to finished encounters,<br/>joins patients, computes<br/>age_at_visit and los_hours</div>"]
+        style 43 fill:#ffffff,stroke:#444444,color:#444444
+
+        44["<div style='font-weight: bold'>intermediate/utilization_history.sql</div><div style='font-size: 70%; margin-top: 0px'>[Component: SQLMesh FULL model]</div><div style='font-size: 80%; margin-top:10px'>24-month lookback, prior<br/>counts by class in 6m / 12m /<br/>24m windows</div>"]
+        style 44 fill:#ffffff,stroke:#444444,color:#444444
+
+        45["<div style='font-weight: bold'>intermediate/condition_burden.sql</div><div style='font-size: 70%; margin-top: 0px'>[Component: SQLMesh FULL model]</div><div style='font-size: 80%; margin-top:10px'>Per-encounter condition<br/>counts: total, chronic,<br/>distinct codes</div>"]
+        style 45 fill:#ffffff,stroke:#444444,color:#444444
+
+        46["<div style='font-weight: bold'>marts/utilization_eda.sql</div><div style='font-size: 70%; margin-top: 0px'>[Component: SQLMesh FULL model]</div><div style='font-size: 80%; margin-top:10px'>Denormalized fact joining<br/>cohort + history + burden<br/>for downstream analytics</div>"]
+        style 46 fill:#ffffff,stroke:#444444,color:#444444
+
+      end
+
+      5[("<div style='font-weight: bold'>silver.*</div><div style='font-size: 70%; margin-top: 0px'>[Datastore: DuckDB schema]</div>")]
+      style 5 fill:#ffffff,stroke:#444444,color:#444444
+
+      6[("<div style='font-weight: bold'>intermediate.*</div><div style='font-size: 70%; margin-top: 0px'>[Datastore: DuckDB schema]</div>")]
+      style 6 fill:#ffffff,stroke:#444444,color:#444444
+
+      7[("<div style='font-weight: bold'>marts.*</div><div style='font-size: 70%; margin-top: 0px'>[Datastore: DuckDB schema]</div>")]
+      style 7 fill:#ffffff,stroke:#444444,color:#444444
+
+    end
+
+    5-. "<div>Via contract</div>" .->42
+    42-. "<div>Typed inputs</div>" .->43
+    42-. "<div>Typed inputs</div>" .->44
+    42-. "<div>Typed inputs</div>" .->45
+    41-. "<div>Gateway config</div>" .->43
+    41-. "<div>Gateway config</div>" .->44
+    41-. "<div>Gateway config</div>" .->45
+    41-. "<div>Gateway config</div>" .->46
+    43-. "<div>Writes</div>" .->6
+    44-. "<div>Writes</div>" .->6
+    45-. "<div>Writes</div>" .->6
+    6-. "<div>Reads</div>" .->46
+    46-. "<div>Writes utilization_eda</div>" .->7
+
+  end

@@ -1,0 +1,53 @@
+graph TB
+  linkStyle default fill:#ffffff
+
+  subgraph diagram ["Component View: Analytic Studies"]
+    style diagram fill:#ffffff,stroke:#ffffff
+
+    subgraph 1 ["MIMIC-FHIR"]
+      style 1 fill:#ffffff,stroke:#444444,color:#444444
+
+      subgraph 60 ["Analytic Studies"]
+        style 60 fill:#ffffff,stroke:#444444,color:#444444
+
+        61["<div style='font-weight: bold'>data_profiling_harmonization.ipynb</div><div style='font-size: 70%; margin-top: 0px'>[Component: Jupyter, pandas]</div><div style='font-size: 80%; margin-top:10px'>Profiles MIMIC vs. Synthea<br/>schemas, tests harmonization<br/>logic before it enters silver</div>"]
+        style 61 fill:#ffffff,stroke:#444444,color:#444444
+
+        62["<div style='font-weight: bold'>healthcare_utilization_demo.ipynb</div><div style='font-size: 70%; margin-top: 0px'>[Component: Jupyter, pandas]</div><div style='font-size: 80%; margin-top:10px'>ED utilization demo against<br/>marts.utilization_eda: LOS,<br/>readmission, cohort compare</div>"]
+        style 62 fill:#ffffff,stroke:#444444,color:#444444
+
+        63["<div style='font-weight: bold'>patient_recommender.ipynb</div><div style='font-size: 70%; margin-top: 0px'>[Component: Jupyter, LangChain]</div><div style='font-size: 80%; margin-top:10px'>End-to-end similarity demo:<br/>build store, semantic search,<br/>nearest-neighbor retrieval</div>"]
+        style 63 fill:#ffffff,stroke:#444444,color:#444444
+
+        64["<div style='font-weight: bold'>pubmed_redundancy_analysis.ipynb</div><div style='font-size: 70%; margin-top: 0px'>[Component: Jupyter, sklearn, scipy]</div><div style='font-size: 80%; margin-top:10px'>Embeds 1,615 MIMIC-IV<br/>abstracts, clusters to<br/>quantify redundant<br/>data-prep effort in the field</div>"]
+        style 64 fill:#ffffff,stroke:#444444,color:#444444
+
+        65["<div style='font-weight: bold'>duckdb_sqlmesh.ipynb</div><div style='font-size: 70%; margin-top: 0px'>[Component: Jupyter]</div><div style='font-size: 80%; margin-top:10px'>Exploration of DuckDB + SQLMesh<br/>patterns used throughout<br/>the pipeline</div>"]
+        style 65 fill:#ffffff,stroke:#444444,color:#444444
+
+        66["<div style='font-weight: bold'>pipeline_test.ipynb</div><div style='font-size: 70%; margin-top: 0px'>[Component: Jupyter, integration test]</div><div style='font-size: 80%; margin-top:10px'>Smoke-test: runs pipeline<br/>and queries each schema<br/>for row counts + sanity checks</div>"]
+        style 66 fill:#ffffff,stroke:#444444,color:#444444
+
+        67["<div style='font-weight: bold'>src/pubmed/clustering.py</div><div style='font-size: 70%; margin-top: 0px'>[Component: Python library]</div><div style='font-size: 80%; margin-top:10px'>Per-field embedding +<br/>dynamic-k clustering used<br/>by the PubMed notebook</div>"]
+        style 67 fill:#ffffff,stroke:#444444,color:#444444
+
+      end
+
+      7[("<div style='font-weight: bold'>marts.*</div><div style='font-size: 70%; margin-top: 0px'>[Datastore: DuckDB schema]</div>")]
+      style 7 fill:#ffffff,stroke:#444444,color:#444444
+
+      4[("<div style='font-weight: bold'>Vector Store</div><div style='font-size: 70%; margin-top: 0px'>[Datastore: ChromaDB]</div>")]
+      style 4 fill:#ffffff,stroke:#444444,color:#444444
+
+      3[("<div style='font-weight: bold'>bronze.* / silver.*</div><div style='font-size: 70%; margin-top: 0px'>[Datastore: DuckDB schemas]</div>")]
+      style 3 fill:#ffffff,stroke:#444444,color:#444444
+
+    end
+
+    3-. "<div>Schema profiling</div>" .->61
+    3-. "<div>Smoke queries</div>" .->66
+    7-. "<div>Cohort analytics</div>" .->62
+    4-. "<div>Similarity queries</div>" .->63
+    67-. "<div>Imported by</div>" .->64
+
+  end

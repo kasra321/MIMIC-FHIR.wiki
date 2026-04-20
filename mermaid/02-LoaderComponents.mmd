@@ -1,0 +1,38 @@
+graph TB
+  linkStyle default fill:#ffffff
+
+  subgraph diagram ["Component View: Bronze Loader"]
+    style diagram fill:#ffffff,stroke:#ffffff
+
+    subgraph 1 ["MIMIC-FHIR"]
+      style 1 fill:#ffffff,stroke:#444444,color:#444444
+
+      subgraph 20 ["Bronze Loader"]
+        style 20 fill:#ffffff,stroke:#444444,color:#444444
+
+        21["<div style='font-weight: bold'>load_bronze.py</div><div style='font-size: 70%; margin-top: 0px'>[Component: Python, DuckDB read_json_auto]</div><div style='font-size: 80%; margin-top:10px'>Recursive discovery under<br/>/data/raw/&lt;source&gt;/,<br/>NDJSON / Bundle aware,<br/>injects meta.source lineage<br/>into bronze.fhir_resources</div>"]
+        style 21 fill:#ffffff,stroke:#444444,color:#444444
+
+        22["<div style='font-weight: bold'>adapters/synthea/load_synthea.py</div><div style='font-size: 70%; margin-top: 0px'>[Component: Python, DuckDB]</div><div style='font-size: 80%; margin-top:10px'>Synthea-specific adapter:<br/>unnests Bundle.entry[],<br/>writes bronze.synthea with<br/>fullUrl + request metadata</div>"]
+        style 22 fill:#ffffff,stroke:#444444,color:#444444
+
+        23["<div style='font-weight: bold'>validate_bronze.py</div><div style='font-size: 70%; margin-top: 0px'>[Component: Python, quality gate]</div><div style='font-size: 80%; margin-top:10px'>Row count &gt; 0, required<br/>columns, null-rate thresholds<br/>on resource_id / resource_type<br/>/ meta.source</div>"]
+        style 23 fill:#ffffff,stroke:#444444,color:#444444
+
+      end
+
+      2[("<div style='font-weight: bold'>Raw FHIR Sources</div><div style='font-size: 70%; margin-top: 0px'>[Filesystem: NDJSON + Bundles]</div>")]
+      style 2 fill:#ffffff,stroke:#444444,color:#444444
+
+      3[("<div style='font-weight: bold'>bronze.*</div><div style='font-size: 70%; margin-top: 0px'>[Datastore: DuckDB schema]</div>")]
+      style 3 fill:#ffffff,stroke:#444444,color:#444444
+
+    end
+
+    2-. "<div>MIMIC NDJSON</div>" .->21
+    2-. "<div>Synthea Bundles</div>" .->22
+    21-. "<div>bronze.fhir_resources</div>" .->3
+    22-. "<div>bronze.synthea</div>" .->3
+    3-. "<div>Post-load QC</div>" .->23
+
+  end
