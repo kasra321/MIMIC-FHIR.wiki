@@ -83,9 +83,9 @@ Any FHIR source → ingestion/load_bronze.py --source <name>         → bronze.
 | UK Biobank              | 200-300 GB       |
 | Synthea (100K patients) | 5-10 GB          |
 
-DuckDB scans MIMIC-IV's ~500M observations in under 5 minutes on a consumer M1 MacBook. The vertical scaling ceiling exceeds the data volume of the vast majority of clinical research.
+DuckDB scans MIMIC-IV's ~500M observations in under 5 minutes on a standard commercial hardware. The vertical scaling ceiling exceeds the data volume of the vast majority of clinical research. However, growth of data as time passes might require horizontal scaling for redundancy and parallelization.
 
-**Migration path:** DuckDB's SQL is PostgreSQL-compatible, SQLMesh abstracts the backend. Swap `config.yaml` to Snowflake/BigQuery when scale requires it (estimated 4-6 weeks effort).
+**Migration path:** DuckDB's SQL is PostgreSQL-compatible, SQLMesh abstracts the backend. Swapping `config.yaml` can change the requirements for functions to run for different providers.
 
 ### 2.3. SQLMesh: Declarative Transformation Orchestration
 
@@ -107,16 +107,14 @@ Different teams can work in parallel without coordination overhead.
 ### 3.1. Project Structure
 
 ```
-ingestion/load_bronze.py           Unified FHIR loader (NDJSON + Bundle JSON, --source tagging)
-ingestion/validate_bronze.py       Bronze validation gate (source-agnostic)
-pipeline/build_silver/sql/         Hand-written silver SQL (source of truth)
+ingestion/load_bronze.py              Unified FHIR loader (NDJSON + Bundle JSON, --source tagging)
+ingestion/validate_bronze.py          Bronze validation gate (source-agnostic)
+pipeline/build_silver/sql/            Hand-written silver SQL (source of truth)
 pipeline/build_silver/apply_views.py  Executes silver SQL
-specs/*.vd.json                    FHIR ViewDefinition specs (reference)
-models/config.yaml                 SQLMesh gateway + DuckDB connection
-models/external_models.yaml        Declares silver.* as external
-models/models/intermediate/        Pivots and reshaping
-models/models/marts/               Final analytical tables
-notebooks/                         EDA notebooks
+models/config.yaml                    SQLMesh gateway + DuckDB connection
+models/models/intermediate/           Pivots and reshaping
+models/models/marts/                  Final analytical tables
+notebooks/                            EDA notebooks
 ```
 
 ### 3.2. Bronze Ingestion
@@ -139,14 +137,12 @@ Lean, source-agnostic checks: row count > 0, required columns exist (`resource_t
 
 ### 3.4. Silver Transformation (Spec-and-Tune Workflow)
 
-**Workflow:** spec → generate reference → write by hand → verify → commit
+**Workflow:** write by hand → verify → commit
 
-1. **Write a ViewDefinition spec** (`specs/*.vd.json`) — declarative description of desired columns using FHIR paths
-2. **Optionally run FlatQuack** to generate reference SQL (FlatQuack is in development; output needs minor formatting fixes — tabs, commas)
-3. **Write the Silver SQL by hand** in `pipeline/build_silver/sql/` — these are the source of truth
-4. **Verify** against database, commit
+1. **Write the Silver SQL by hand** in `pipeline/build_silver/sql/` — Silver transformation SQL scripts that provide common transformation across sources
+2. **Verify** against database, commit
 
-The specs document intent declaratively; the hand-written SQL implements it robustly.
+The hand-written SQL implements it robustly.
 
 **Flatten view pattern:** Scripts use `LATERAL unnest` joins to expand nested FHIR arrays into flat rows. Naming convention: `flatten_{resource}_{domain}.sql` → `silver.{resource}_{domain}` table.
 
@@ -167,8 +163,6 @@ External models declare Silver tables so SQLMesh knows their schema without mana
 ```
 
 **Data lineage:** `silver.obs_vitals → intermediate.vitals_wide → marts.vitals_eda → notebooks`
-
-**Why `kind FULL`?** MIMIC is a static research dataset — no incremental updates needed.
 
 ### 3.6. Docker
 
@@ -211,10 +205,8 @@ Introduced after OOM failure during lateral unnest on 19.5M bronze rows.
 
 ### 4.2. Developing Silver Views
 
-1. Write or edit ViewDefinition spec in `specs/`
-2. Write Silver SQL in `pipeline/build_silver/sql/`
-3. Optionally run FlatQuack for reference: `npx flatquack -m build -v specs/ -p "**/*.vd.json"`
-4. Verify against database, commit
+1. Write Silver SQL in `pipeline/build_silver/sql/`
+2. Verify against database, commit
 
 ### 4.3. Developing Gold Models
 
@@ -227,6 +219,11 @@ Introduced after OOM failure during lateral unnest on 19.5M bronze rows.
 1. Place FHIR files (NDJSON or Bundle JSON) in `./data/raw/`
 2. Run `python ingestion/load_bronze.py --source <source-name>`
 3. Everything downstream works unchanged — the smart loader auto-detects format
+
+### 4.5. Patient Similarity Use Case
+
+1. Run `docker compose run recommendation_pipe` to build the vectorstore
+2. Query against the vectorstore using `python src/similarity/query_store.py -p <query>`
 
 ---
 

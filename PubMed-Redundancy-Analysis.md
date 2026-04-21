@@ -1,9 +1,9 @@
----
+<!--
 title: "Appendix: PubMed Redundancy Analysis"
 description: Embedding-based clustering of MIMIC-IV literature to quantify research redundancy in data transformations
 tags: [report]
 created: "2026-04-20"
----
+-->
 
 # Appendix: PubMed Redundancy Analysis
 
@@ -19,7 +19,7 @@ A key claim of this project is that MIMIC-IV researchers repeatedly implement th
 1. **Fetch** — abstracts retrieved via the PubMed API (`metapub`)
 2. **Extract** — structured fields (methodology, outcome metric, disease area, data transforms) extracted per article using Gemini LLM
 3. **Embed** — per-field sentence embeddings (`all-MiniLM-L6-v2`) with combined vector representation
-4. **Cluster** — optimal *k* via silhouette score, hierarchical agglomerative clustering
+4. **Cluster** — optimal _k_ via silhouette score, hierarchical agglomerative clustering
 
 ## Key Finding
 
@@ -27,8 +27,8 @@ A key claim of this project is that MIMIC-IV researchers repeatedly implement th
 
 ## Figures
 
-*(See executed notebook for dendrograms, t-SNE scatter, similarity heatmap, and per-cluster summary table.)*
+_(See executed notebook for dendrograms, t-SNE scatter, similarity heatmap, and per-cluster summary table.)_
 
 ---
 
-*Full analysis details and reproducible code are in the notebook. This page serves as a navigational placeholder for the wiki.*
+_Full analysis details and reproducible code are in the notebook. This page serves as a navigational placeholder for the wiki._
