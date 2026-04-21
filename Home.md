@@ -34,6 +34,12 @@ Our architecture is centered on a FHIR contract to ensure operational consistenc
 
 ---
 
+## Healthcare Utilization
+
+- [[Healthcare-Utilization-Analysis]] — Analytical dashboard comparing MIMIC-IV and Synthea utilization patterns via the REST API and reusable analytics module (zero SQL, zero pipeline coupling)
+
+---
+
 ## Use Case: Patient Similarity
 
 - [[Patient-Similarity]] - Demonstrates the effectiveness of pipeline through a patient similarity system utilizing RAGs-based retrieval methods on a vectorstore
@@ -42,7 +48,7 @@ Our architecture is centered on a FHIR contract to ensure operational consistenc
 
 ## Appendix
 
-- [[PubMed-Redundancy-Analysis]] — Embedding-based clustering of 1,615 MIMIC-IV publications showing 96.9% redundancy in data transformations, supporting the case for a shared gold layer
+- [[PubMed-Redundancy-Analysis]] — Landscape analysis of 1,785 MIMIC-IV publications quantifying redundant data engineering via semantic clustering, supporting the case for a shared gold layer
 
 ---
 
