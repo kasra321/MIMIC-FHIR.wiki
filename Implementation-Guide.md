@@ -1,15 +1,13 @@
----
+<!--
 title: Implementation Guide
 description: Complete technical guide — architecture design, justification, operational setup, and review notes.
 tags: [architecture]
 created: "2026-02-01"
----
+-->
 
 # Implementation Guide
 
 This document consolidates all architectural and operational documentation for the MIMIC-FHIR analytics platform. It covers the design rationale, implementation details, technology choices, and operational procedures.
-
-**History:** This guide was consolidated from several documents written between 2026-01-27 and 2026-02-12 during the pipeline's evolution from a flat Python package to a Dockerized medallion architecture.
 
 ---
 
@@ -18,6 +16,10 @@ This document consolidates all architectural and operational documentation for t
 ### 1.1. The Medallion Pattern
 
 The pipeline implements a medallion architecture (Bronze-Silver-Gold) within a single DuckDB database, with ingestion and transformation separated into independent, containerized workflows.
+
+<div style="text-align: center;">
+  <img src="assets/medallion-background.png" width="70%">
+</div>
 
 - **Bronze** — Raw FHIR resources ingested verbatim from NDJSON files. Each row stores the complete JSON document alongside its resource type and identifier. Faithful, queryable mirror of the source data.
 - **Silver** — Flattened, typed, and filtered tables derived from bronze. Nested FHIR structures (e.g., `Observation.code.coding[]`) are unnested into columnar form. Domain-scoped: each table represents a specific clinical concept.
@@ -38,12 +40,11 @@ graph TD
 
 ### 1.2. Separation of Ingestion and Transformation
 
-The most consequential design decision. Two independent workflows:
+Independent workflows for ingestion, transformation and individual use cases:
 
-1. **Ingestion pipeline** (`fhir-ingestion`) — Processes FHIR resources from any source (NDJSON, Bundle JSON). Designed to run **once** per dataset (or when source data updates). Includes validation.
-2. **Transformation pipeline** (`vitals-pipeline`) — Reads bronze, applies silver views, runs SQLMesh gold models. Lightweight, designed for **rapid iteration** — seconds, not minutes.
-
-Docker services use domain names (e.g., `fhir-ingestion`, `vitals-pipeline`, future: `labs-pipeline`).
+1. **Ingestion pipeline** (`ingest` & `ingest_synthea`) — Processes FHIR resources from any source (NDJSON, Bundle JSON). Designed to run **once** per dataset (or when source data updates). Includes validation.
+2. **Transformation pipeline** (`transform_vitals_eda`) — Reads bronze, applies silver views, runs SQLMesh gold models. Designed for quick transformation across all bronze tables.
+3. **Use case pipeline** (`recommendation_pipe`) — Creates gold tables using SQLMesh to supplement use cases
 
 ---
 
@@ -68,6 +69,7 @@ Any FHIR source → ingestion/load_bronze.py --source <name>         → bronze.
 ### 2.2. DuckDB: Local-First Analytical Execution
 
 **Why not cloud?** For academic health research:
+
 - IRB/HIPAA often prohibit uploading to third-party cloud infrastructure
 - Exploratory workloads incur $50-500/run without guaranteed ROI
 - Reviewers can't replicate analyses requiring cloud accounts
@@ -75,11 +77,11 @@ Any FHIR source → ingestion/load_bronze.py --source <name>         → bronze.
 
 **DuckDB's fit:**
 
-| Dataset | Approximate Size |
-|---------|-----------------|
-| MIMIC-IV (complete) | 100-150 GB |
-| UK Biobank | 200-300 GB |
-| Synthea (100K patients) | 5-10 GB |
+| Dataset                 | Approximate Size |
+| ----------------------- | ---------------- |
+| MIMIC-IV (complete)     | 100-150 GB       |
+| UK Biobank              | 200-300 GB       |
+| Synthea (100K patients) | 5-10 GB          |
 
 DuckDB scans MIMIC-IV's ~500M observations in under 5 minutes on a consumer M1 MacBook. The vertical scaling ceiling exceeds the data volume of the vast majority of clinical research.
 
@@ -92,6 +94,7 @@ DuckDB scans MIMIC-IV's ~500M observations in under 5 minutes on a consumer M1 M
 **SQLMesh provides:** DAG-based dependency resolution, schema contracts via external models, testing framework, environment isolation (`sqlmesh plan` previews before apply).
 
 **Separation of Silver and Gold:**
+
 - **Silver** (pipeline/build_silver/) — Hand-written SQL for FHIR extraction. Data engineers focus here.
 - **Gold** (models/) — SQLMesh-managed analytical models. Analysts focus here.
 
@@ -121,6 +124,7 @@ notebooks/                         EDA notebooks
 **File:** `ingestion/load_bronze.py`
 
 Key decisions:
+
 - **Unified smart loader** — detects format by extension (`.ndjson` → line-per-resource, `.json` → Bundle/individual)
 - `--source` CLI argument → `dataset_source` column for provenance (outside FHIR JSON, preserving raw fidelity)
 - `CREATE OR REPLACE TABLE` — static datasets, full reload is simpler than upsert
@@ -169,6 +173,7 @@ External models declare Silver tables so SQLMesh knows their schema without mana
 ### 3.6. Docker
 
 Two services in `docker-compose.yml`:
+
 - `fhir-ingestion` — mounts raw data (read-only) + warehouse
 - `vitals-pipeline` — mounts only warehouse (no access to raw files, enforcing the architectural boundary at filesystem level)
 
@@ -184,13 +189,13 @@ Introduced after OOM failure during lateral unnest on 19.5M bronze rows.
 
 ### 3.8. Naming Conventions
 
-| Layer | Pattern | Example |
-|-------|---------|---------|
-| Silver scripts | `flatten_{resource}_{domain}.sql` | `flatten_obs_vitals.sql` |
-| Silver tables | `silver.{resource}_{domain}` | `silver.obs_vitals` |
-| Intermediate | `{domain}_{shape}.sql` | `vitals_wide.sql` |
-| Marts | `{domain}_{purpose}.sql` | `vitals_eda.sql` |
-| Docker services | `{domain}-{role}` | `vitals-pipeline` |
+| Layer           | Pattern                           | Example                  |
+| --------------- | --------------------------------- | ------------------------ |
+| Silver scripts  | `flatten_{resource}_{domain}.sql` | `flatten_obs_vitals.sql` |
+| Silver tables   | `silver.{resource}_{domain}`      | `silver.obs_vitals`      |
+| Intermediate    | `{domain}_{shape}.sql`            | `vitals_wide.sql`        |
+| Marts           | `{domain}_{purpose}.sql`          | `vitals_eda.sql`         |
+| Docker services | `{domain}-{role}`                 | `vitals-pipeline`        |
 
 ---
 
@@ -230,6 +235,7 @@ Introduced after OOM failure during lateral unnest on 19.5M bronze rows.
 ### 5.1. Accepted Limitations
 
 Optimized for **offline batch analytics**, not real-time stream processing. Assumes:
+
 - Data arrives in bulk exports, not live event streams
 - Query latency in seconds/minutes is acceptable
 - Single-node vertical scaling suffices (datasets < 10TB)
@@ -237,6 +243,7 @@ Optimized for **offline batch analytics**, not real-time stream processing. Assu
 ### 5.2. When to Migrate
 
 Signals that scale exceeds DuckDB's capacity:
+
 - Dataset approaching 10TB
 - Routine aggregations exceeding 10 minutes
 - Need for horizontal scaling or multi-tenant deployment
@@ -247,11 +254,11 @@ Migration: Replace DuckDB in `config.yaml` with Snowflake/BigQuery, adapt SQL di
 
 ## 6. Early Design Exploration
 
-*Preserved from initial brainstorming (2026-01-27 — 2026-02-01) that shaped the final architecture.*
+_Preserved from initial brainstorming (2026-01-27 — 2026-02-01) that shaped the final architecture._
 
 ### 6.1. The Adapter Pattern Vision (Superseded)
 
-*Replaced by a single smart loader (`ingestion/load_bronze.py`) that auto-detects NDJSON vs Bundle JSON. The `--source` CLI argument provides dataset provenance without needing separate adapter scripts per source.*
+_Replaced by a single smart loader (`ingestion/load_bronze.py`) that auto-detects NDJSON vs Bundle JSON. The `--source` CLI argument provides dataset provenance without needing separate adapter scripts per source._
 
 ```
 ╔══════════════════════╗         ╔═══════════════════════════════╗
@@ -284,14 +291,14 @@ Validation requirements: resource must contain valid FHIR R4 JSON. Idempotency: 
 
 ### 6.3. Key Decisions Log
 
-| Decision | Outcome | Rationale |
-|----------|---------|-----------|
-| Bronze: upsert vs. replace | `CREATE OR REPLACE` | Static dataset, simpler |
-| Bronze: per-resource vs. single table | Single table with JSON | Avoids schema proliferation |
-| Silver: FlatQuack vs. hand-written SQL | Hand-written (FlatQuack as reference) | FlatQuack in development, needs formatting fixes |
-| SQLMesh config format | YAML (not Python) | Simpler, declarative |
-| Orchestration | `sqlmesh run` (not `plan --auto-apply`) | Explicit control |
-| Notebook access | Read from materialized SQLMesh tables | No embedded SQL in notebooks |
+| Decision                               | Outcome                                 | Rationale                                        |
+| -------------------------------------- | --------------------------------------- | ------------------------------------------------ |
+| Bronze: upsert vs. replace             | `CREATE OR REPLACE`                     | Static dataset, simpler                          |
+| Bronze: per-resource vs. single table  | Single table with JSON                  | Avoids schema proliferation                      |
+| Silver: FlatQuack vs. hand-written SQL | Hand-written (FlatQuack as reference)   | FlatQuack in development, needs formatting fixes |
+| SQLMesh config format                  | YAML (not Python)                       | Simpler, declarative                             |
+| Orchestration                          | `sqlmesh run` (not `plan --auto-apply`) | Explicit control                                 |
+| Notebook access                        | Read from materialized SQLMesh tables   | No embedded SQL in notebooks                     |
 
 ---
 
@@ -302,4 +309,4 @@ Validation requirements: resource must contain valid FHIR R4 JSON. Idempotency: 
 3. DuckDB Documentation: https://duckdb.org/docs/
 4. SQLMesh Documentation: https://sqlmesh.readthedocs.io/
 5. Databricks. (2022). Medallion Architecture.
-6. Raasveldt, M., & Muhleisen, H. (2019). DuckDB. *SIGMOD*.
+6. Raasveldt, M., & Muhleisen, H. (2019). DuckDB. _SIGMOD_.
