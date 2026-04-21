@@ -24,7 +24,7 @@ Our architecture is centered on a FHIR contract to ensure operational consistenc
 </div>
 
 - [[Implementation-Guide]] — Complete technical reference: medallion design, FHIR contracts, DuckDB local-first approach, SQLMesh orchestration, Docker setup, and development workflows
-- [[Architecture-Diagrams|mermaid/diagrams]] — Visual breakdown of pipeline layers, data flow, and module interactions (mermaid)
+- [[Architecture-Diagrams]] — Visual breakdown of pipeline layers, data flow, and module interactions (mermaid)
 
 ---
 
