@@ -24,30 +24,20 @@ Our architecture is centered on a FHIR contract to ensure operational consistenc
 </div>
 
 - [[Implementation-Guide]] — Complete technical reference: medallion design, FHIR contracts, DuckDB local-first approach, SQLMesh orchestration, Docker setup, and development workflows
-- [[Architecture-Diagrams|mermaid/diagrams]] — C4-style container and component diagrams for the full pipeline
+- [[Architecture-Diagrams|mermaid/diagrams]] — Visual breakdown of pipeline layers, data flow, and module interactions (mermaid)
 
 ---
 
-## Data Profiling & Harmonization
-
-- [[Data-Profiling-Harmonization]] — Cross-dataset feature comparison (MIMIC-IV vs Synthea), 4-tier harmonization strategy, feature matrix, key findings on age de-identification and terminology mismatches
-
----
-
-## Healthcare Utilization
+## Use Cases
 
 - [[Healthcare-Utilization-Analysis]] — Analytical dashboard comparing MIMIC-IV and Synthea utilization patterns via the REST API and reusable analytics module (zero SQL, zero pipeline coupling)
-
----
-
-## Use Case: Patient Similarity
-
-- [[Patient-Similarity]] - Demonstrates the effectiveness of pipeline through a patient similarity system utilizing RAGs-based retrieval methods on a vectorstore
+- [[Patient-Similarity]] — Patient similarity system utilizing RAG-based retrieval methods on a vectorstore
 
 ---
 
 ## Appendix
 
+- [[Data-Profiling-Harmonization]] — Cross-dataset feature comparison (MIMIC-IV vs Synthea), 4-tier harmonization strategy, feature matrix, key findings on age de-identification and terminology mismatches
 - [[PubMed-Redundancy-Analysis]] — Landscape analysis of 1,785 MIMIC-IV publications quantifying redundant data engineering via semantic clustering, supporting the case for a shared gold layer
 
 ---
